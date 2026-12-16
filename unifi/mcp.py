@@ -14,7 +14,7 @@ from typing import Any
 import requests
 
 PROTOCOL_VERSION = "2025-06-18"
-CLIENT_INFO = {"name": "unifi-health-agent", "version": "1.0"}
+CLIENT_INFO = {"name": "unifi-health", "version": "1.0"}
 
 
 class MCPError(RuntimeError):

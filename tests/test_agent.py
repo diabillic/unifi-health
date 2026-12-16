@@ -5,13 +5,13 @@ from datetime import datetime
 
 import pytest
 
-from unifi_agent.advisor import Advisor, backup_interval_days
-from unifi_agent.checks import Monitor, render
-from unifi_agent.config import Config
-from unifi_agent.findings import Finding
-from unifi_agent.mcp import MCPClient, MCPError, ToolError
-from unifi_agent.notify import Notifier
-from unifi_agent.state import State
+from unifi.advisor import Advisor, backup_interval_days
+from unifi.checks import Monitor, render
+from unifi.config import Config
+from unifi.findings import Finding
+from unifi.mcp import MCPClient, MCPError, ToolError
+from unifi.notify import Notifier
+from unifi.state import State
 
 # Shapes as the UniFi MCP server returns them; names and addresses are placeholders.
 DEVICES = [
@@ -247,7 +247,7 @@ def with_radios(mcp, radios):
 
 
 def test_rf_aps_sharing_a_channel_alert_only_when_they_hear_each_other(tmp_path):
-    from unifi_agent.rf import RFCheck
+    from unifi.rf import RFCheck
     radios = {AP_A: radio(6, 40), AP_B: radio(6, 40)}
     mcp = with_radios(rf_mcp(radios, [edge(AP_A, AP_B, 6, -51), edge(AP_B, AP_A, 6, -50)]), radios)
     rf = RFCheck(mcp, cfg(tmp_path), State(str(tmp_path / "s.json")))
@@ -263,7 +263,7 @@ def test_rf_aps_sharing_a_channel_alert_only_when_they_hear_each_other(tmp_path)
 
 
 def test_rf_busy_airtime_needs_an_hour_average_clears_with_margin_and_survives_a_restart(tmp_path):
-    from unifi_agent.rf import RFCheck
+    from unifi.rf import RFCheck
     radios = {AP_A: radio(6, 90, own=80), AP_B: radio(1, 30)}
     mcp = with_radios(rf_mcp(radios), radios)
     st = State(str(tmp_path / "s.json"))
@@ -289,7 +289,7 @@ def test_rf_busy_airtime_needs_an_hour_average_clears_with_margin_and_survives_a
 
 
 def test_rf_slow_clients_and_clients_that_keep_reconnecting(tmp_path):
-    from unifi_agent.rf import RFCheck
+    from unifi.rf import RFCheck
     radios = {AP_A: radio(11, 30), AP_B: radio(1, 30)}
     health = [{"mac": "c1", "name": "Plug", "ap_mac": AP_B, "radio": "ng", "signal": -79, "tx_rate": 1000, "tx_retry_pct": 39.7},
               {"mac": "c2", "name": "TV", "ap_mac": AP_A, "radio": "ng", "signal": -55, "tx_rate": 65000, "tx_retry_pct": 35},
@@ -439,7 +439,7 @@ def test_advice_ignore_accepts_a_rule_or_one_target_and_failures_are_reported(tm
 
 
 def test_weekly_digest_marks_new_lists_fixed_and_retries_when_undelivered(tmp_path):
-    from unifi_agent.advisor import Advice
+    from unifi.advisor import Advice
     st = State(str(tmp_path / "s.json"))
     n = Notifier([], 24, st)
     sent, ok = [], [False]
@@ -472,7 +472,7 @@ def test_undelivered_alert_is_retried(tmp_path):
 
 
 def test_digest_schedule():
-    from unifi_agent.__main__ import digest_due
+    from unifi.__main__ import digest_due
     c = Config(mcp_url="u", mcp_token="t", digest_day="sun", digest_time="09:00")
     sunday = datetime(2026, 11, 1, 9, 5)
     assert digest_due(c, {}, sunday) and not digest_due(c, {"digest": "2026-11-01"}, sunday)
@@ -480,7 +480,7 @@ def test_digest_schedule():
 
 
 def test_digest_write_up_is_asked_once_per_set_of_recommendations(tmp_path, monkeypatch):
-    from unifi_agent import __main__ as main
+    from unifi import __main__ as main
     asked = []
     monkeypatch.setattr(main, "write_up", lambda c, advice: asked.append(len(advice)) or "text")
     st = State(str(tmp_path / "s.json"))
@@ -495,8 +495,8 @@ def test_digest_write_up_is_asked_once_per_set_of_recommendations(tmp_path, monk
 # --- write-up, client, config ---
 
 def test_write_up_sends_only_findings_and_survives_failures(tmp_path):
-    from unifi_agent.advisor import Advice
-    from unifi_agent.writeup import write_up
+    from unifi.advisor import Advice
+    from unifi.writeup import write_up
     adv = [Advice("wifi.pmf", "Home", "WiFi", "medium", "PMF is off.", "Turn it on.", {"pmf_mode": "disabled"})]
     assert write_up(cfg(tmp_path), adv) is None  # no OpenCode key: off
 
@@ -597,14 +597,14 @@ def test_config(monkeypatch):
 
 
 def test_discord_posts_are_sent_under_the_agents_own_name(monkeypatch):
-    from unifi_agent import notice
+    from unifi import notice
 
     posted = []
     monkeypatch.setattr(notice, "_post_webhook", lambda url, payload: posted.append(payload) or True)
     url = "https://discord.com/api/webhooks/" + "1/fake-TOKEN"  # split so secret scanners don't flag it
     assert notice.Outbox([url]).send(notice.Message("hi"))
     notice.Outbox([url], username="Someone else").send(notice.Message("hi"))
-    assert [p["username"] for p in posted] == ["unifi-agent", "Someone else"]
+    assert [p["username"] for p in posted] == ["unifi", "Someone else"]
     assert posted[0]["avatar_url"].endswith("/png/unifi.png")
 
 
@@ -656,10 +656,10 @@ def test_idless_alarms_get_distinct_keys(tmp_path):
 
 def test_a_failing_digest_still_saves_state(tmp_path, monkeypatch):
     import sys
-    from unifi_agent import __main__ as entry
+    from unifi import __main__ as entry
     saved = []
     mcp = FakeMCP()
-    monkeypatch.setattr(sys, "argv", ["unifi_agent", "--once"])
+    monkeypatch.setattr(sys, "argv", ["unifi", "--once"])
     monkeypatch.setattr(entry.Config, "from_env", classmethod(lambda c: cfg(tmp_path)))
     monkeypatch.setattr(entry, "MCPClient", lambda *a, **k: mcp)
     monkeypatch.setattr(entry, "digest_due", lambda *a: True)
@@ -679,14 +679,14 @@ def test_mcp_client_malformed_replies_become_mcp_errors():
 
 
 def test_rf_event_times_accept_seconds_ms_and_iso_and_samples_are_capped(tmp_path):
-    from unifi_agent.rf import _seconds
+    from unifi.rf import _seconds
     assert _seconds(1_700_000_000_000) == _seconds(1_700_000_000) == _seconds("1700000000000")
     assert _seconds("2023-11-14T22:13:20Z") == 1_700_000_000
     assert _seconds("garbage") == 0 and _seconds(None) == 0
 
 
 def test_rf_samples_per_ap_are_capped(tmp_path):
-    from unifi_agent.rf import RFCheck
+    from unifi.rf import RFCheck
     radios = {AP_A: radio(6, 50), AP_B: radio(1, 30)}
     st = State(str(tmp_path / "s.json"))
     rf, t = RFCheck(with_radios(rf_mcp(radios), radios), cfg(tmp_path), st), 1_000_000

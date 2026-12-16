@@ -1,4 +1,4 @@
-# unifi-health-agent
+# unifi-health
 
 Watches a UniFi network through the [UniFi MCP server](https://github.com/enuno/unifi-mcp-server)
 and posts to Discord (or any Apprise target):
@@ -78,7 +78,7 @@ and the settings each rule looked at (names, modes, counts): no passphrases, key
 the call fails, the digest goes out with the rules' own wording. A digest that can't be delivered is
 retried at the next check, without asking the model again.
 
-`python -m unifi_agent --digest` (in the container: `docker exec unifi-agent python -m unifi_agent --digest`)
+`python -m unifi --digest` (in the container: `docker exec unifi python -m unifi --digest`)
 sends the digest now. It doesn't count as the weekly one: the next weekly digest still marks items new or
 fixed against the last weekly digest.
 
@@ -98,7 +98,7 @@ Every push to `main` runs the tests. The deploy job then sends the build context
 a Docker host. There, the root-owned `agent-deploy` builds the image and replaces the container,
 and rolls back if the new one doesn't stay up. Each build pulls the newest base image and runs
 `apt-get full-upgrade`, so every deployed image is fully patched. State lives in the
-`unifi-agent-data` volume.
+`unifi-data` volume.
 
 | Variable | Expected value |
 |---|---|
@@ -106,8 +106,8 @@ and rolls back if the new one doesn't stay up. Each build pulls the newest base 
 | `PRIORITY` | `high` (default) or `low`. Picks the deploying runner (`[self-hosted, proxmox]` or `[self-hosted, low-priority]`) and sets the container label `homelab.priority`. |
 | `BUS_HOST_PORT` | Optional. Host port for the agent bus when several agents share a host. The container still listens on `AGENT_BUS_PORT`. |
 
-To prepare a Docker host, run `deploy/docker-host.sh` from the dockerfile-agent repository. The
-systemd unit in `deploy/lxc/unifi-agent-install` is what dockerfile-agent generates the Dockerfile
+To prepare a Docker host, run `deploy/docker-host.sh` from the dockerfile repository. The
+systemd unit in `deploy/lxc/unifi-install` is what dockerfile generates the Dockerfile
 from.
 
 ### Self-hosted runners and public repositories
@@ -157,5 +157,5 @@ tools are read-only:
 pip install -r requirements.txt pytest
 pytest -q
 # with UNIFI_MCP_URL / UNIFI_MCP_TOKEN / STATE_PATH exported:
-python -m unifi_agent --once
+python -m unifi --once
 ```

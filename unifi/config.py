@@ -83,7 +83,7 @@ class Config:
     opencode_base_url: str = "https://opencode.ai/inference/go/openai/v1"
     network_notes: str = ""  # free text about this network, added to the write-up prompt
 
-    state_path: str = "/var/lib/unifi-agent/state.json"
+    state_path: str = "/var/lib/unifi/state.json"
     notify_urls: list[str] = field(default_factory=list)
     renotify_hours: int = 24
 
@@ -130,7 +130,7 @@ class Config:
             opencode_model=os.environ.get("OPENCODE_MODEL", "").strip() or "glm-5.3",
             opencode_base_url=os.environ.get("OPENCODE_BASE_URL", "").strip() or "https://opencode.ai/inference/go/openai/v1",
             network_notes=os.environ.get("NETWORK_NOTES", "").strip(),
-            state_path=os.environ.get("STATE_PATH", "").strip() or "/var/lib/unifi-agent/state.json",
+            state_path=os.environ.get("STATE_PATH", "").strip() or "/var/lib/unifi/state.json",
             notify_urls=_list("NOTIFY_URLS"),
             renotify_hours=_int("RENOTIFY_HOURS", 24),
             bus_token=os.environ.get("AGENT_BUS_TOKEN", "").strip(),

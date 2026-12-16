@@ -18,7 +18,7 @@ from .config import Config
 
 log = logging.getLogger(__name__)
 
-USER_AGENT = "unifi-health-agent/1.0"
+USER_AGENT = "unifi-health/1.0"
 PROMPT = """You review a home UniFi network for its owner. A rule-based checker found the items below \
 (priority, area, what it saw, the suggested fix). Write the weekly recommendations note.
 

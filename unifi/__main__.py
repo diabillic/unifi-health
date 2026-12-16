@@ -1,4 +1,4 @@
-"""Entry point: python -m unifi_agent [--once] [--digest]"""
+"""Entry point: python -m unifi [--once] [--digest]"""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from .notify import Notifier
 from .state import State
 from .writeup import write_up
 
-log = logging.getLogger("unifi_agent")
+log = logging.getLogger("unifi")
 
 CYCLE_GRACE = 15 * 60  # longest a cycle (checks, plus the weekly digest and its write-up) should take
 
@@ -94,7 +94,7 @@ def main() -> None:
     if cfg.bus_token and cfg.bus_port and not args.once:
         # No destructive tools, so no approval channel is needed.
         serve_mcp("0.0.0.0", cfg.bus_port, cfg.bus_token, bus_tools(runtime, monitor, advisor, state, cfg),
-                  "unifi-agent", Approvals("unifi", [], mode="client"))
+                  "unifi", Approvals("unifi", [], mode="client"))
         health.endpoint("agent bus", f"http://127.0.0.1:{cfg.bus_port}/health")
     log.info("Starting: server=%s site=%s poll=%smin grace=%smin digest=%s %s %s writeup=%s bus=%s",
              cfg.mcp_url, cfg.site_id, cfg.poll_minutes, cfg.device_grace_minutes, cfg.digest_day, cfg.digest_time,

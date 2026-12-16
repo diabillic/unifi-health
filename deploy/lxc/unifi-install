@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Installed as /usr/local/sbin/unifi-agent-install in the agent LXC; run by `deploy` via sudo.
-# Promotes /home/deploy/staging into /opt/unifi-agent, restarts the service, and rolls
+# Installed as /usr/local/sbin/unifi-install in the agent LXC; run by `deploy` via sudo.
+# Promotes /home/deploy/staging into /opt/unifi, restarts the service, and rolls
 # back to the previous release if the service doesn't stay up.
 set -euo pipefail
 
 STAGE=/home/deploy/staging
-ROOT=/opt/unifi-agent
-UNIT=/etc/systemd/system/unifi-agent.service
+ROOT=/opt/unifi
+UNIT=/etc/systemd/system/unifi.service
 
-[[ -d "$STAGE/unifi_agent" && -f "$STAGE/requirements.txt" && -f "$STAGE/agent.env" ]] \
+[[ -d "$STAGE/unifi" && -f "$STAGE/requirements.txt" && -f "$STAGE/agent.env" ]] \
   || { echo "staging is incomplete" >&2; exit 1; }
 
 # Config: root-owned, readable by the service account only.
-install -m 640 -o root -g unifi-agent "$STAGE/agent.env" /etc/unifi-agent/agent.env
+install -m 640 -o root -g unifi "$STAGE/agent.env" /etc/unifi/agent.env
 
 # Rebuild the venv only when requirements change.
 req_hash=$(sha256sum "$STAGE/requirements.txt" | cut -d' ' -f1)
@@ -28,7 +28,7 @@ fi
 
 rm -rf "$ROOT/app.new"
 install -d "$ROOT/app.new"
-cp -r "$STAGE/unifi_agent" "$STAGE/requirements.txt" "$ROOT/app.new/"
+cp -r "$STAGE/unifi" "$STAGE/requirements.txt" "$ROOT/app.new/"
 [[ -f "$STAGE/REVISION" ]] && cp "$STAGE/REVISION" "$ROOT/app.new/"
 # Normalise modes: staged files can arrive owner-only; the service account must read them.
 chown -R root:root "$ROOT/app.new"
@@ -44,13 +44,13 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=unifi-agent
-Group=unifi-agent
-Environment=STATE_PATH=/var/lib/unifi-agent/state.json
-EnvironmentFile=/etc/unifi-agent/agent.env
-WorkingDirectory=/opt/unifi-agent/app
-ExecStart=/opt/unifi-agent/venv/bin/python -m unifi_agent
-StateDirectory=unifi-agent
+User=unifi
+Group=unifi
+Environment=STATE_PATH=/var/lib/unifi/state.json
+EnvironmentFile=/etc/unifi/agent.env
+WorkingDirectory=/opt/unifi/app
+ExecStart=/opt/unifi/venv/bin/python -m unifi
+StateDirectory=unifi
 Restart=on-failure
 RestartSec=30
 NoNewPrivileges=yes
@@ -60,22 +60,22 @@ WantedBy=multi-user.target
 EOF
 
 systemctl daemon-reload
-systemctl enable unifi-agent >/dev/null 2>&1
-systemctl restart unifi-agent
+systemctl enable unifi >/dev/null 2>&1
+systemctl restart unifi
 
 # Healthy = still active after 20s (config errors exit immediately; first cycle runs right away).
 sleep 20
-if systemctl is-active --quiet unifi-agent; then
-  echo "unifi-agent running $(cat "$ROOT/app/REVISION" 2>/dev/null || echo '')"
-  journalctl -u unifi-agent -n 15 --no-pager -o cat
+if systemctl is-active --quiet unifi; then
+  echo "unifi running $(cat "$ROOT/app/REVISION" 2>/dev/null || echo '')"
+  journalctl -u unifi -n 15 --no-pager -o cat
   exit 0
 fi
 
-echo "unifi-agent failed to start; rolling back" >&2
-journalctl -u unifi-agent -n 40 --no-pager -o cat >&2
+echo "unifi failed to start; rolling back" >&2
+journalctl -u unifi -n 40 --no-pager -o cat >&2
 if [[ -d "$ROOT/app.prev" ]]; then
   rm -rf "$ROOT/app.failed"; mv "$ROOT/app" "$ROOT/app.failed"; mv "$ROOT/app.prev" "$ROOT/app"
   [[ -d "$ROOT/venv.prev" ]] && { rm -rf "$ROOT/venv"; mv "$ROOT/venv.prev" "$ROOT/venv"; }
-  systemctl restart unifi-agent
+  systemctl restart unifi
 fi
 exit 1
